@@ -34,7 +34,7 @@ npm workspaces monorepo (`package.json`: `packages/*`, `apps/*`).
 | Change which fact is asked next | `packages/core/src/scheduler.ts` |
 | Change round structure (10 facts, retry until correct) | `packages/core/src/session.ts` |
 | Change the end-of-round score | `packages/core/src/score.ts` |
-| Change FACTS data (table progress, practice-next list) | `packages/core/src/progress.ts` |
+| Change FACTS data (table progress, opened table, practice-next list) | `packages/core/src/progress.ts` |
 | Change the app name / brand strings | `packages/core/src/brand.ts` |
 | Change the storage contract | `packages/core/src/storage.ts` (interface only) |
 | Change how a stroke is read into digits | `packages/core/src/slash/geometry.ts`; test in `packages/core/test/geometry.test.ts` |
@@ -52,15 +52,15 @@ version that Metro picks for the web build; change both together.
 | App state + persistence wiring | `state.ts` |
 | Storage implementation | `storage/native.ts` (expo-sqlite); `storage/native.web.ts` (IndexedDB) on the web |
 | Haptics | `haptics.ts` (expo-haptics); `haptics.web.ts` (`navigator.vibrate`) on the web |
-| Gesture input adapter | `slash/useSlashNative.ts` (RNGH `Gesture.Pan`) |
+| Gesture input adapter (stroke, tap, opt-in hold) | `slash/useSlashNative.ts` (RNGH `Gesture.Pan`) |
 | Answer pad + live stroke | `slash/SlashPad.tsx` |
 | Question loop (grade, hold, reveal, re-arm) | `game/useQuestionLoop.ts` |
 | One question on screen + clock | `game/QuestionView.tsx` (Reanimated) |
 | Home (table picker + start) | `screens/Home.tsx` |
 | Round + session summary | `screens/Practice.tsx` |
-| FACTS screen | `screens/Stats.tsx` |
+| FACTS screen (TABLES rows open into their facts) | `screens/Stats.tsx` |
 | ABOUT screen (version, PROTO/fish, GPL notice, links, font credit) | `screens/About.tsx`; links and contact live in `BRAND` (`packages/core/src/brand.ts`) |
-| Table picker (reads `stroke.visits`, never `strokeDigits()`) | `components/TableSelect.tsx` |
+| Table picker (reads `stroke.visits`, never `strokeDigits()`; hold to show a table) | `components/TableSelect.tsx` |
 | Score panels | `components/Result.tsx` |
 | PROTO/fish mark (home credit, blinking ABOUT title) | `components/Mark.tsx` |
 | Styling | `theme/tokens.ts`, `theme/fonts.ts`, `theme/useBreakpoint.ts` (breakpoints, wordmark size), `theme/ThemeContext.tsx`, plus per-component `StyleSheet`s |

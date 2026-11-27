@@ -19,7 +19,9 @@ import {
   poolForTables,
   recordAttempt,
   RECENT_MISS_BOOST,
+  tableFacts,
   tableProgress,
+  tableToOpen,
   startSession,
   summarize,
   summarizeRound,
@@ -400,6 +402,43 @@ describe('tableProgress', () => {
     // Pooled: 2 correct over 6 attempts. A mean of per-fact accuracies (100% and 20%) would
     // give 60% instead, hiding how much the second fact actually cost.
     expect(row.accuracy).toBeCloseTo(2 / 6);
+  });
+});
+
+describe('tableFacts', () => {
+  it('writes a table out from × 2 to × 9 with its products', () => {
+    const rows = tableFacts(7, new Map());
+    expect(rows.map((r) => r.b)).toEqual(ALL_TABLES);
+    expect(rows.map((r) => r.product)).toEqual([14, 21, 28, 35, 42, 49, 56, 63]);
+    expect(rows.every((r) => r.a === 7 && r.id === factId(7, r.b) && !r.known)).toBe(true);
+  });
+
+  it('marks a fact known only once it has its tick', () => {
+    const stats = new Map<string, FactStat>([
+      ['7x3', { ...emptyStat('7x3' as never), mastered: true }],
+      ['7x4', { ...emptyStat('7x4' as never), mastered: false, attempts: 3 }],
+    ]);
+    const known = tableFacts(7, stats).filter((r) => r.known).map((r) => r.id);
+    expect(known).toEqual(['7x3']);
+  });
+});
+
+describe('tableToOpen', () => {
+  const mastered = (...ids: string[]) =>
+    new Map<string, FactStat>(ids.map((id) => [id, { ...emptyStat(id as never), mastered: true }]));
+
+  it('opens the practised table with the fewest known facts', () => {
+    const stats = mastered('3x2', '3x3', '6x2', '8x2', '8x3', '8x4');
+    expect(tableToOpen([3, 6, 8], stats)).toBe(6);
+  });
+
+  it('opens the lower table on a tie, whatever order the selection is in', () => {
+    expect(tableToOpen([8, 3], new Map())).toBe(3);
+  });
+
+  it('opens nothing once every practised table is known', () => {
+    const all = ALL_TABLES.map((b) => factId(4, b));
+    expect(tableToOpen([4], mastered(...all))).toBeNull();
   });
 });
 

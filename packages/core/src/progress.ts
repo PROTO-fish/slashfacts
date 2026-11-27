@@ -1,4 +1,4 @@
-import { ALL_FACT_IDS, ALL_TABLES, parseFactId, type FactId } from './facts.js';
+import { ALL_FACT_IDS, ALL_TABLES, factId, parseFactId, type FactId } from './facts.js';
 import { emptyStat, windowedAccuracy, windowedMeanMs, type FactStat } from './mastery.js';
 import { mean } from './score.js';
 
@@ -85,6 +85,51 @@ export function tableProgress(stats: ReadonlyMap<FactId, FactStat>): readonly Ta
       meanMs: Math.round(mean(timed)),
     };
   });
+}
+
+/** One line of an opened table on the FACTS screen. */
+export interface TableFact {
+  readonly id: FactId;
+  readonly a: number;
+  readonly b: number;
+  readonly product: number;
+  /** The fact has its tick (`FactStat.mastered`). */
+  readonly known: boolean;
+}
+
+/**
+ * A table written out whole, `a × 2` to `a × 9`, with which facts are known. This is a
+ * reference to look at outside a round: the answers are on screen, so it never feeds the
+ * scheduler or counts as an attempt.
+ */
+export function tableFacts(table: number, stats: ReadonlyMap<FactId, FactStat>): readonly TableFact[] {
+  return ALL_TABLES.map((b) => {
+    const id = factId(table, b);
+    return { id, a: table, b, product: table * b, known: stats.get(id)?.mastered ?? false };
+  });
+}
+
+/**
+ * The table FACTS opens on arrival: of the tables being practised, the one with the fewest
+ * known facts, the lower table on a tie. Null once every one of them is known, so nothing
+ * opens for a child who has nothing left to look up there.
+ */
+export function tableToOpen(
+  tables: readonly number[],
+  stats: ReadonlyMap<FactId, FactStat>,
+): number | null {
+  const byTable = new Map(tableProgress(stats).map((row) => [row.table, row]));
+  let best: number | null = null;
+  let bestKnown = Infinity;
+  for (const table of [...tables].sort((x, y) => x - y)) {
+    const row = byTable.get(table);
+    if (!row || row.known === row.total) continue;
+    if (row.known < bestKnown) {
+      best = table;
+      bestKnown = row.known;
+    }
+  }
+  return best;
 }
 
 /**

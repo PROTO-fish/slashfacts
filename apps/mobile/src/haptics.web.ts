@@ -10,3 +10,11 @@ export function tapCorrect(enabled: boolean): void {
 export function tapWrong(enabled: boolean): void {
   if (enabled) navigator.vibrate?.([30, 40, 30]);
 }
+
+export function tapHold(enabled: boolean): void {
+  if (enabled) navigator.vibrate?.(20);
+}
+
+export function tapGlide(enabled: boolean): void {
+  if (enabled) navigator.vibrate?.(6);
+}
