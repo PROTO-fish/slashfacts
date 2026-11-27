@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, Text, View, type HostInstance, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Path } from 'react-native-svg';
 import { ALL_TABLES, strokePath, type Cell, type StrokeKind, type StrokeState } from '@slash/core';
@@ -35,8 +35,8 @@ export function TableSelect({ selected, onSelect, maxHeight }: Props) {
   const { metrics, scale } = useBreakpoint();
   const styles = useScaledStyles(sheet);
   const chosen = new Set(selected);
-  const hostRef = useRef<View>(null);
-  const rowRefs = useRef(new Map<number, View>());
+  const hostRef = useRef<HostInstance>(null);
+  const rowRefs = useRef(new Map<number, HostInstance>());
   const cells = useRef<Cell[]>([]);
   const measured = useRef(new Map<number, Cell>());
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -98,7 +98,7 @@ export function TableSelect({ selected, onSelect, maxHeight }: Props) {
   const slash = useSlashNative({ getCells, onRelease, enabled: true });
   const ink = slash.drawing ? strokePath(slash.stroke.points) : '';
 
-  const registerRow = (table: number) => (el: View | null) => {
+  const registerRow = (table: number) => (el: HostInstance | null) => {
     if (el) rowRefs.current.set(table, el);
     else rowRefs.current.delete(table);
   };

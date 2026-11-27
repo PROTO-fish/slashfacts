@@ -15,7 +15,7 @@
     "typecheck": "npm run -w packages/core typecheck && npm run -w apps/mobile typecheck"
   },
   "devDependencies": {
-    "typescript": "^5.7.2",
+    "typescript": "~6.0.3",
     "vitest": "^2.1.8"
   }
 }
