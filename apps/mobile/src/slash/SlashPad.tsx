@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, Text, View, type HostInstance, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Path } from 'react-native-svg';
 import { activeDigits, pathThroughCells, strokePath, type Cell } from '@slash/core';
@@ -36,8 +36,8 @@ export function SlashPad({ status, onSlash, onTap, pending, resetKey }: Props) {
   const palette = usePalette();
   const { metrics, scale } = useBreakpoint();
   const styles = useScaledStyles(sheet);
-  const padRef = useRef<View>(null);
-  const cellRefs = useRef(new Map<number, View>());
+  const padRef = useRef<HostInstance>(null);
+  const cellRefs = useRef(new Map<number, HostInstance>());
   const cells = useRef<Cell[]>([]);
   const measured = useRef(new Map<number, Cell>());
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -102,7 +102,7 @@ export function SlashPad({ status, onSlash, onTap, pending, resetKey }: Props) {
   // While the answer is on display the pad goes quiet: the number is the message.
   const showStroke = status !== 'reveal' && (drawing || status === 'correct' || pending.length > 0 || drawn);
 
-  const registerCell = (digit: number) => (el: View | null) => {
+  const registerCell = (digit: number) => (el: HostInstance | null) => {
     if (el) cellRefs.current.set(digit, el);
     else cellRefs.current.delete(digit);
   };

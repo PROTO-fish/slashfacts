@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Gesture, type ComposedGesture } from 'react-native-gesture-handler';
+import { Gesture, type LegacyComposedGesture } from 'react-native-gesture-handler';
 import {
   createStroke,
   DEFAULT_STROKE_CONFIG,
@@ -36,7 +36,7 @@ export interface SlashHandle {
   stroke: StrokeState;
   digits: number[];
   drawing: boolean;
-  gesture: ComposedGesture;
+  gesture: LegacyComposedGesture;
   reset: () => void;
 }
 
