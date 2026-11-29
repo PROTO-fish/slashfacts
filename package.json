@@ -11,7 +11,7 @@
     "dev": "npm run -w apps/mobile web",
     "build": "npm run -w apps/mobile build:web",
     "start": "node apps/mobile/server.mjs",
-    "test": "npm run -w packages/core test",
+    "test": "npm run -w packages/core test && node --test apps/mobile/server.test.mjs",
     "typecheck": "npm run -w packages/core typecheck && npm run -w apps/mobile typecheck"
   },
   "devDependencies": {

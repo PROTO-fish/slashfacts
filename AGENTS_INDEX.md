@@ -39,7 +39,7 @@ npm workspaces monorepo (`package.json`: `packages/*`, `apps/*`).
 | Change the storage contract | `packages/core/src/storage.ts` (interface only) |
 | Change how a stroke is read into digits | `packages/core/src/slash/geometry.ts`; test in `packages/core/test/geometry.test.ts` |
 | Add a core export | `packages/core/src/index.ts` |
-| Run tests | `npm test` (vitest; `packages/core/test/`) |
+| Run tests | `npm test` (Vitest for `packages/core/test/`, Node test runner for `apps/mobile/server.test.mjs`) |
 
 ## App files (`apps/mobile/src/`)
 

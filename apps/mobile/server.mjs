@@ -76,7 +76,6 @@ function walk(dir) {
     }
   }
 }
-if (existsSync(ROOT)) walk(ROOT);
 
 /** The best encoding this request accepts, among the ones we hold. */
 function pickEncoding(header) {
@@ -92,19 +91,33 @@ function pickEncoding(header) {
   return null;
 }
 
-createServer((req, res) => {
-  const url = new URL(req.url ?? '/', 'http://localhost');
-  const requested = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
-  // `/` is the landing page; the app is at /play, and any other unknown path falls back to it.
-  let filePath = join(ROOT, requested === '/' ? 'landing.html' : requested);
+export function serveStatic(req, res, root = ROOT) {
+  const url = URL.parse(req.url ?? '/', 'http://localhost');
+  if (!url) {
+    res.writeHead(400).end('Bad Request');
+    return;
+  }
 
-  if (!filePath.startsWith(ROOT)) {
+  let pathname;
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch (error) {
+    if (!(error instanceof URIError)) throw error;
+    res.writeHead(400).end('Bad Request');
+    return;
+  }
+
+  const requested = normalize(pathname).replace(/^(\.\.[/\\])+/, '');
+  // `/` is the landing page; the app is at /play, and any other unknown path falls back to it.
+  let filePath = join(root, requested === '/' ? 'landing.html' : requested);
+
+  if (!filePath.startsWith(root)) {
     res.writeHead(403).end('Forbidden');
     return;
   }
   if (!existsSync(filePath) || statSync(filePath).isDirectory()) {
     // Unknown paths are client routes, not 404s.
-    filePath = join(ROOT, 'index.html');
+    filePath = join(root, 'index.html');
   }
 
   const ext = extname(filePath);
@@ -127,6 +140,11 @@ createServer((req, res) => {
   }
   res.writeHead(200, headers);
   createReadStream(filePath).pipe(res);
-}).listen(PORT, '0.0.0.0', () => {
-  console.log(`SlashFacts serving ${ROOT} on :${PORT} (${COMPRESSED.size} files precompressed)`);
-});
+}
+
+if (import.meta.main ?? (process.argv[1] === import.meta.filename)) {
+  if (existsSync(ROOT)) walk(ROOT);
+  createServer(serveStatic).listen(PORT, '0.0.0.0', () => {
+    console.log(`SlashFacts serving ${ROOT} on :${PORT} (${COMPRESSED.size} files precompressed)`);
+  });
+}
