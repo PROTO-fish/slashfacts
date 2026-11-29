@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/PROTO-fish/slashfacts/compare/v1.2.1...v1.3.0) (2026-11-29)
+
+
+### Features
+
+* show a multiplication table without new controls ([#94](https://github.com/PROTO-fish/slashfacts/issues/94)) ([6b64d67](https://github.com/PROTO-fish/slashfacts/commit/6b64d677c33ea9fb61fac1578efb1feb5de36cc3))
+
 ## [1.2.1](https://github.com/PROTO-fish/slashfacts/compare/v1.2.0...v1.2.1) (2026-11-26)
 
 
