@@ -1,0 +1,1 @@
+Vois une table de multiplication entière : touche une table dans FACTS, ou garde le doigt sur une table à l'accueil.
