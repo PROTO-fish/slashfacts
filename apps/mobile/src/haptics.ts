@@ -14,3 +14,13 @@ export function tapCorrect(enabled: boolean): void {
 export function tapWrong(enabled: boolean): void {
   if (enabled) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
 }
+
+/** A hold on a Home tile has opened its table: firmer than a right answer, so it reads as a mode. */
+export function tapHold(enabled: boolean): void {
+  if (enabled) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+}
+
+/** The finger glided onto another tile while holding: the platform's selection tick. */
+export function tapGlide(enabled: boolean): void {
+  if (enabled) void Haptics.selectionAsync();
+}

@@ -1,8 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type HostInstance, type LayoutChangeEvent } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View, type HostInstance, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Path } from 'react-native-svg';
-import { ALL_TABLES, strokePath, type Cell, type StrokeKind, type StrokeState } from '@slash/core';
+import { ALL_TABLES, strokePath, tableFacts, type Cell, type StrokeKind, type StrokeState } from '@slash/core';
+import { tapGlide, tapHold } from '../haptics.js';
+import type { HoldOptions, HoldPoint } from '../slash/useSlashNative.js';
 import { usePalette } from '../theme/ThemeContext.js';
 import { FONTS } from '../theme/fonts.js';
 import { useBreakpoint } from '../theme/useBreakpoint.js';
@@ -16,10 +18,20 @@ interface Props {
   onSelect: (tables: number[]) => void;
   /** The most height the grid may take. Rows grow shorter to fit, never narrower. */
   maxHeight?: number;
+  /** The player's vibration setting, for the hold and glide ticks. */
+  haptics: boolean;
 }
 
 /** The shortest a row gets on a cramped screen: still an easy target for a thumb. */
 const MIN_ROW_HEIGHT = 56;
+
+/**
+ * Holding a tile still for HOLD_MS shows its table across the grid. Nothing shows before
+ * HINT_MS, so a quick tap looks exactly as it did; from there the tile fills with ink until
+ * the table opens, the only sign that holding does something.
+ */
+const HINT_MS = 150;
+const HOLD_MS = 450;
 
 /**
  * Native port of apps/web/src/components/TableSelect.tsx. What am I practising? — the only
@@ -29,8 +41,12 @@ const MIN_ROW_HEIGHT = 56;
  * Reads `stroke.visits` directly, the opposite of how an answer is read (every row the
  * line crosses counts, pass-throughs included) — this must never be switched to
  * `strokeDigits()`.
+ *
+ * Holding a tile still shows its table instead (docs/adr/0004): the grid has eight tiles,
+ * 2 to 9, and a table eight facts, × 2 to × 9, so held on 7, tile 3 reads 7 × 3 = 21.
+ * Gliding onto another tile shows that table; lifting changes nothing.
  */
-export function TableSelect({ selected, onSelect, maxHeight }: Props) {
+export function TableSelect({ selected, onSelect, maxHeight, haptics }: Props) {
   const palette = usePalette();
   const { metrics, scale } = useBreakpoint();
   const styles = useScaledStyles(sheet);
@@ -95,7 +111,61 @@ export function TableSelect({ selected, onSelect, maxHeight }: Props) {
     [onSelect, toggle],
   );
 
-  const slash = useSlashNative({ getCells, onRelease, enabled: true });
+  // The tile filling up before a hold opens, and the table the hold is showing.
+  const [hint, setHint] = useState<number | null>(null);
+  const [peek, setPeek] = useState<number | null>(null);
+  // The held tile sits under the thumb, so its sum moves to the half the finger is not on.
+  const [clearSide, setClearSide] = useState<'left' | 'right'>('left');
+  const peekRef = useRef<number | null>(null);
+  const fill = useRef(new Animated.Value(0)).current;
+  const hapticsRef = useRef(haptics);
+  hapticsRef.current = haptics;
+
+  const showPeek = useCallback((table: number, point: HoldPoint) => {
+    const cell = measured.current.get(table);
+    if (cell) setClearSide(point.x > cell.x + cell.w / 2 ? 'left' : 'right');
+    peekRef.current = table;
+    setPeek(table);
+  }, []);
+
+  const hold = useMemo<HoldOptions>(
+    () => ({
+      delayMs: HOLD_MS,
+      hintMs: HINT_MS,
+      onHint: (table) => {
+        fill.setValue(0);
+        setHint(table);
+        Animated.timing(fill, {
+          toValue: 1,
+          duration: HOLD_MS - HINT_MS,
+          easing: Easing.linear,
+          useNativeDriver: false,
+        }).start();
+      },
+      onCancel: () => {
+        fill.stopAnimation();
+        setHint(null);
+      },
+      onStart: (table, point) => {
+        fill.stopAnimation();
+        setHint(null);
+        showPeek(table, point);
+        tapHold(hapticsRef.current);
+      },
+      onMove: (table, point) => {
+        const switched = table !== peekRef.current;
+        showPeek(table, point);
+        if (switched) tapGlide(hapticsRef.current);
+      },
+      onEnd: () => {
+        peekRef.current = null;
+        setPeek(null);
+      },
+    }),
+    [fill, showPeek],
+  );
+
+  const slash = useSlashNative({ getCells, onRelease, enabled: true, hold });
   const ink = slash.drawing ? strokePath(slash.stroke.points) : '';
 
   const registerRow = (table: number) => (el: HostInstance | null) => {
@@ -124,7 +194,16 @@ export function TableSelect({ selected, onSelect, maxHeight }: Props) {
     <GestureDetector gesture={slash.gesture}>
       <View ref={hostRef} style={[styles.select, { gap: metrics.gap }]} onLayout={onHostLayout}>
         {ALL_TABLES.map((table) => {
-          const on = chosen.has(table);
+          // While a table shows, selection steps aside: only the held tile is ink, so the
+          // grid reads as one table rather than as a mix of products and choices.
+          const on = peek !== null ? table === peek : chosen.has(table);
+          const fg = on ? palette.paper : palette.ink;
+          const bg = on ? palette.ink : palette.paper;
+          const filling = hint === table;
+          // The digit sits mid-tile, so it flips colour as the fill passes the middle.
+          const digitColor = filling
+            ? fill.interpolate({ inputRange: [0, 0.5, 0.501, 1], outputRange: [fg, fg, bg, bg] })
+            : fg;
           return (
             <View
               key={table}
@@ -139,38 +218,70 @@ export function TableSelect({ selected, onSelect, maxHeight }: Props) {
                   borderWidth: metrics.border,
                 },
                 on && { backgroundColor: palette.ink },
+                table === peek && {
+                  justifyContent: clearSide === 'left' ? 'flex-start' : 'flex-end',
+                  paddingHorizontal: digitFontSize * 0.4,
+                },
               ]}
               accessible
               accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
+              accessibilityState={{ checked: chosen.has(table) }}
               accessibilityLabel={`Table of ${table}`}
               // The row itself carries no touch responder — the slash gesture lives on the
               // parent GestureDetector — so VoiceOver/TalkBack's double-tap has nothing to
               // trigger without this: 'activate' is the name both platforms dispatch on
-              // their default double-tap for an element with no onPress of its own.
-              accessibilityActions={[{ name: 'activate', label: 'Toggle' }]}
+              // their default double-tap for an element with no onPress of its own. A held
+              // finger means nothing to a screen reader, so the table is read out instead.
+              accessibilityActions={[
+                { name: 'activate', label: 'Toggle' },
+                { name: 'showTable', label: 'Show table' },
+              ]}
               onAccessibilityAction={(event) => {
                 if (event.nativeEvent.actionName === 'activate') toggle(table);
+                if (event.nativeEvent.actionName === 'showTable') {
+                  AccessibilityInfo.announceForAccessibility(
+                    tableFacts(table, new Map())
+                      .map((f) => `${f.a} times ${f.b} is ${f.product}`)
+                      .join(', '),
+                  );
+                }
               }}
             >
-              <Text
-                style={[
-                  styles.times,
-                  { fontSize: digitFontSize * 0.52, color: on ? palette.paper : palette.ink, fontFamily: FONTS.black },
-                ]}
-              >
-                ×
-              </Text>
-              <Text
-                style={[
-                  styles.n,
-                  { fontSize: digitFontSize, color: on ? palette.paper : palette.ink, fontFamily: FONTS.black },
-                ]}
-              >
-                {table}
-              </Text>
+              {filling && (
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.fill,
+                    {
+                      backgroundColor: bg,
+                      height: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+                    },
+                  ]}
+                />
+              )}
+              {peek !== null ? (
+                <View style={styles.product}>
+                  <Text style={[styles.op, { fontSize: digitFontSize * 0.4, color: fg, fontFamily: FONTS.black }]}>
+                    {peek} × {table}
+                  </Text>
+                  <Text style={{ fontSize: digitFontSize * 0.8, color: fg, fontFamily: FONTS.black }}>
+                    {peek * table}
+                  </Text>
+                </View>
+              ) : (
+                <>
+                  <Animated.Text
+                    style={[styles.times, { fontSize: digitFontSize * 0.52, color: digitColor, fontFamily: FONTS.black }]}
+                  >
+                    ×
+                  </Animated.Text>
+                  <Animated.Text style={[styles.n, { fontSize: digitFontSize, color: digitColor, fontFamily: FONTS.black }]}>
+                    {table}
+                  </Animated.Text>
+                </>
+              )}
               {/* .select .check: absolute top-right, ~0.16em inset of the row's font size. */}
-              {on && (
+              {on && peek === null && !filling && (
                 <View style={[styles.check, { top: digitFontSize * 0.16, right: digitFontSize * 0.16 }]}>
                   <CheckIcon size={digitFontSize * 0.42} color={palette.paper} />
                 </View>
@@ -206,4 +317,9 @@ const sheet = StyleSheet.create({
   times: { opacity: 0.7, marginRight: 4 },
   n: {},
   check: { position: 'absolute' },
+  // Rises from the bottom while a hold builds up; inside the border, so `overflow` stays default.
+  fill: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  // The operation above, the result below and larger: it is what the child is looking up.
+  product: { alignItems: 'center', justifyContent: 'center' },
+  op: { opacity: 0.85, marginBottom: 2 },
 });

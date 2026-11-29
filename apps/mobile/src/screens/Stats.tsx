@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { RECENT_WINDOW, practiceNext, tableProgress } from '@slash/core';
+import {
+  RECENT_WINDOW,
+  practiceNext,
+  sanitizeTables,
+  tableFacts,
+  tableProgress,
+  tableToOpen,
+  type FactId,
+  type FactStat,
+} from '@slash/core';
 import { usePalette } from '../theme/ThemeContext.js';
 import { FONTS } from '../theme/fonts.js';
 import { useBreakpoint } from '../theme/useBreakpoint.js';
@@ -39,6 +48,33 @@ function History({ recent, ink }: { recent: readonly boolean[]; ink: string }) {
 }
 
 /**
+ * An opened TABLES row: the table written out, one fact a line, with the same filled or
+ * outlined square as PRACTICE NEXT for whether the fact has its tick. A reference to look
+ * at outside a round, so the answers are simply there.
+ */
+function TableFacts({ table, stats, ink }: { table: number; stats: ReadonlyMap<FactId, FactStat>; ink: string }) {
+  const styles = useScaledStyles(sheet);
+  return (
+    <View style={styles.facts}>
+      {tableFacts(table, stats).map((fact) => (
+        <View
+          key={fact.id}
+          style={styles.factRow}
+          accessible
+          accessibilityLabel={`${fact.a} times ${fact.b} is ${fact.product}, ${fact.known ? 'known' : 'not known yet'}`}
+        >
+          <View style={[styles.mark, { borderColor: ink }, fact.known && { backgroundColor: ink }]} />
+          <Text style={[styles.factOp, { color: ink, fontFamily: FONTS.black }]}>
+            {fact.a} × {fact.b}
+          </Text>
+          <Text style={[styles.factProduct, { color: ink, fontFamily: FONTS.black }]}>= {fact.product}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
  * Native port of apps/web/src/screens/Stats.tsx ("FACTS"). Everything the app remembers:
  * what is left to work on, where the child is fast, and the one thing that can undo it
  * all. TABLES keeps moving because speed keeps moving even once everything is known;
@@ -51,6 +87,11 @@ export function Stats({ app, onHome }: { app: AppState; onHome: () => void }) {
   const styles = useScaledStyles(sheet);
   const [armed, setArmed] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // One table open at a time. Arriving with one already open is what tells a child the
+  // rows open at all, and it is the table they most need: the practised one least known.
+  const [open, setOpen] = useState<number | null>(() =>
+    tableToOpen(sanitizeTables(app.settings.tables), app.stats),
+  );
 
   useEffect(
     () => () => {
@@ -83,28 +124,53 @@ export function Stats({ app, onHome }: { app: AppState; onHome: () => void }) {
         <View style={[styles.panel, { borderColor: ink, borderWidth: metrics.border }]}>
           <Text style={[styles.panelTitle, { color: ink, fontFamily: FONTS.black }]}>TABLES</Text>
 
-          {tables.map((row) => (
-            <View key={row.table} style={[styles.tableRow, ruleStyle]}>
-              <Text style={[styles.colNum, styles.rowNum, { color: ink, fontFamily: FONTS.black }]}>
-                <Text style={styles.times}>× </Text>
-                {row.table}
-              </Text>
-              <View style={styles.masteredCell}>
-                <View style={[styles.gauge, { borderColor: ink }]}>
-                  <View style={[styles.gaugeFill, { backgroundColor: ink, width: `${(row.known / row.total) * 100}%` }]} />
-                </View>
-                <Text style={[styles.fraction, { color: ink, fontFamily: FONTS.extraBold }]}>
-                  {row.known}/{row.total}
-                </Text>
+          {tables.map((row) => {
+            const isOpen = open === row.table;
+            return (
+              <View key={row.table}>
+                <Pressable
+                  onPress={() => setOpen(isOpen ? null : row.table)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: isOpen }}
+                  accessibilityLabel={`Table of ${row.table}, ${row.known} of ${row.total} known`}
+                  style={[styles.tableRow, styles.pressRow, ruleStyle]}
+                >
+                  {({ pressed }) => {
+                    // Ink while open, and inverted under the finger like a Home tile: the
+                    // press itself says the row answers to a tap.
+                    const inverted = isOpen !== pressed;
+                    const fg = inverted ? palette.paper : ink;
+                    return (
+                      <>
+                        {inverted && <View style={[StyleSheet.absoluteFill, { backgroundColor: ink }]} />}
+                        <Text style={[styles.colNum, styles.rowNum, { color: fg, fontFamily: FONTS.black }]}>
+                          <Text style={styles.times}>× </Text>
+                          {row.table}
+                        </Text>
+                        <View style={styles.masteredCell}>
+                          <View style={[styles.gauge, { borderColor: fg }]}>
+                            <View
+                              style={[styles.gaugeFill, { backgroundColor: fg, width: `${(row.known / row.total) * 100}%` }]}
+                            />
+                          </View>
+                          <Text style={[styles.fraction, { color: fg, fontFamily: FONTS.extraBold }]}>
+                            {row.known}/{row.total}
+                          </Text>
+                        </View>
+                        <Text style={[styles.colPct, styles.value, { color: fg, fontFamily: FONTS.extraBold }]}>
+                          {row.asked === 0 ? '—' : `${Math.round(row.accuracy * 100)}%`}
+                        </Text>
+                        <Text style={[styles.colTime, styles.value, { color: fg, fontFamily: FONTS.extraBold }]}>
+                          {row.meanMs === 0 ? '—' : seconds(row.meanMs)}
+                        </Text>
+                      </>
+                    );
+                  }}
+                </Pressable>
+                {isOpen && <TableFacts table={row.table} stats={app.stats} ink={ink} />}
               </View>
-              <Text style={[styles.colPct, styles.value, { color: ink, fontFamily: FONTS.extraBold }]}>
-                {row.asked === 0 ? '—' : `${Math.round(row.accuracy * 100)}%`}
-              </Text>
-              <Text style={[styles.colTime, styles.value, { color: ink, fontFamily: FONTS.extraBold }]}>
-                {row.meanMs === 0 ? '—' : seconds(row.meanMs)}
-              </Text>
-            </View>
-          ))}
+            );
+          })}
         </View>
 
         <View style={[styles.panel, { borderColor: ink, borderWidth: metrics.border }]}>
@@ -177,6 +243,13 @@ const sheet = StyleSheet.create({
   colTime: { width: 50, flexShrink: 0, textAlign: 'right' },
   // .tables th/td { border-top: 2px solid ink; padding: 5px 4px }
   tableRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
+  // Bleeds a little into the panel's padding so an inverted row has room around its text.
+  pressRow: { marginHorizontal: -6, paddingHorizontal: 6 },
+  // Under an open row, aligned with the gauge column (colNum's 40 plus the row gap).
+  facts: { paddingLeft: 48, paddingTop: 4, paddingBottom: 8 },
+  factRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
+  factOp: { width: 64, fontSize: 15, letterSpacing: 0.4 },
+  factProduct: { fontSize: 15 },
   rowNum: { fontSize: 13.5 },
   // The home screen picker's lighter × (TableSelect), scaled to text size.
   times: { fontSize: 9.5, opacity: 0.7 },

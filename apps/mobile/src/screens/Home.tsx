@@ -45,6 +45,7 @@ export function Home({
         <TableSelect
           selected={tables}
           maxHeight={gridHeight}
+          haptics={settings.haptics}
           onSelect={(next) => setSettings({ ...settings, tables: next })}
         />
       </View>

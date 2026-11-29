@@ -48,6 +48,13 @@ the ink's lifetime, not grading.
 Table selection deliberately uses different interpretation: every crossed row
 counts. `TableSelect.tsx` must read `stroke.visits`, not `strokeDigits()`.
 
+Holding a table tile still for 0.45 s shows that table across the grid instead:
+the held tile is ink and each other tile *n* shows the held table times *n*.
+Sliding onto another tile switches the table; lifting changes nothing. The tile
+fills with ink from 0.15 s, the only hint the gesture exists. A finger that
+leaves the 14-unit tap zone before 0.45 s is still a slash.
+[ADR 0004](adr/0004-see-a-table-without-new-controls.md) records why.
+
 ## Rounds and scoring
 
 A round advances through 10 correctly answered questions. After a wrong answer
@@ -76,6 +83,11 @@ times. Accuracy and displayed timings use each fact's last five attempts
 (`RECENT_WINDOW`). PRACTICE NEXT lists facts with recent misses and shows their
 recent answers as squares. The app retains these recent attempts and aggregate
 statistics, rather than a chronological archive of rounds.
+
+Tapping a TABLES row opens the table under it, one fact a line, with a filled
+square for each ticked fact. One table is open at a time; FACTS opens on the
+selected table with the fewest ticks. Tables are never shown during a round:
+seeing an answer just before recalling it measures nothing.
 
 The scheduler separately uses the moving average of correct response times
 (`emaMs`) and `automaticMs`; these do not control the tick.
