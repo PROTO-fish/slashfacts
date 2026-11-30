@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/PROTO-fish/slashfacts/compare/v1.3.0...v1.3.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **web:** reject malformed request URLs without crashing ([#99](https://github.com/PROTO-fish/slashfacts/issues/99)) ([dfe36e7](https://github.com/PROTO-fish/slashfacts/commit/dfe36e7311c95461bc3988143f9133e680aa1378)), closes [#98](https://github.com/PROTO-fish/slashfacts/issues/98)
+
 ## [1.3.0](https://github.com/PROTO-fish/slashfacts/compare/v1.2.1...v1.3.0) (2026-11-29)
 
 
