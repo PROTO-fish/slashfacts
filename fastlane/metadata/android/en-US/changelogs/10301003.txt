@@ -1,0 +1,1 @@
+Fixes a crash on the website when it received a malformed address. Nothing changes in the app itself.

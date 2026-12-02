@@ -1,0 +1,1 @@
+Corrige un plantage du site web face à une adresse mal formée. Rien ne change dans l'application elle-même.
