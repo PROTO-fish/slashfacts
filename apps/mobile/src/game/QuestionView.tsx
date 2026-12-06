@@ -167,7 +167,11 @@ export function QuestionView({
             />
           </View>
           {revealing && (
+            /* revealFontSize is already a share of the pad width, and two digits fill 96% of
+               it. The system font scale must not enlarge it again: on Android 13 and older it
+               does so linearly, and at 110% the second digit wraps off the screen. */
             <Text
+              allowFontScaling={false}
               style={[
                 styles.revealNumber,
                 { color: palette.ink, fontFamily: FONTS.black, fontSize: revealFontSize },
