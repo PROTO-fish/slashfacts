@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.2](https://github.com/PROTO-fish/slashfacts/compare/v1.3.1...v1.3.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* fit the held table's facts inside their tiles on android ([#106](https://github.com/PROTO-fish/slashfacts/issues/106)) ([03a89a5](https://github.com/PROTO-fish/slashfacts/commit/03a89a5533e2ce960148365c53f8fc2e47323aef)), closes [#105](https://github.com/PROTO-fish/slashfacts/issues/105)
+* keep the revealed answer on screen with a large system font size ([#103](https://github.com/PROTO-fish/slashfacts/issues/103)) ([55ae3bd](https://github.com/PROTO-fish/slashfacts/commit/55ae3bdde0dcfccd21f21b4be8dbde11671eaca9)), closes [#102](https://github.com/PROTO-fish/slashfacts/issues/102)
+
 ## [1.3.1](https://github.com/PROTO-fish/slashfacts/compare/v1.3.0...v1.3.1) (2026-11-30)
 
 
