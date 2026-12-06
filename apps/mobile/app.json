@@ -11,14 +11,14 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "fish.proto.slashfacts",
-      "buildNumber": "10301",
+      "buildNumber": "10302",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
       "package": "fish.proto.slashfacts",
-      "versionCode": 10301,
+      "versionCode": 10302,
       "adaptiveIcon": {
         "backgroundColor": "#ffffff",
         "foregroundImage": "./assets/android-icon-foreground.png",
