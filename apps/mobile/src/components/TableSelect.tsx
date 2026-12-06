@@ -260,11 +260,28 @@ export function TableSelect({ selected, onSelect, maxHeight, haptics }: Props) {
                 />
               )}
               {peek !== null ? (
+                /* Two lines stacked in a tile sized by the layout, not by the text. Android
+                   reserves room for accents above and below each line, and on Android 13 and
+                   older scales both by the system font size: together they pushed 7 × 2 into
+                   the tile's top border. Digits carry no accents, and the sizes already come
+                   from the tile, so neither applies here. */
                 <View style={styles.product}>
-                  <Text style={[styles.op, { fontSize: digitFontSize * 0.4, color: fg, fontFamily: FONTS.black }]}>
+                  <Text
+                    allowFontScaling={false}
+                    style={[
+                      styles.op,
+                      { fontSize: digitFontSize * 0.4, lineHeight: digitFontSize * 0.4, color: fg, fontFamily: FONTS.black },
+                    ]}
+                  >
                     {peek} × {table}
                   </Text>
-                  <Text style={{ fontSize: digitFontSize * 0.8, color: fg, fontFamily: FONTS.black }}>
+                  <Text
+                    allowFontScaling={false}
+                    style={[
+                      styles.result,
+                      { fontSize: digitFontSize * 0.8, lineHeight: digitFontSize * 0.8, color: fg, fontFamily: FONTS.black },
+                    ]}
+                  >
                     {peek * table}
                   </Text>
                 </View>
@@ -321,5 +338,6 @@ const sheet = StyleSheet.create({
   fill: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   // The operation above, the result below and larger: it is what the child is looking up.
   product: { alignItems: 'center', justifyContent: 'center' },
-  op: { opacity: 0.85, marginBottom: 2 },
+  result: { includeFontPadding: false },
+  op: { opacity: 0.85, marginBottom: 6, includeFontPadding: false },
 });
